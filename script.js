@@ -76,7 +76,7 @@
     return null;
   }
 
-  const WORK_START = 9, WORK_END = 17; // 9am - 5pm
+  const WORK_START = 9, WORK_END = 17;
   const LUNCH_START = 13, LUNCH_END = 14;
   const SLOT_MIN = 30;
 
@@ -98,7 +98,7 @@
   function nextAvailableDates(count){
     const out = [];
     let d = new Date();
-    d.setDate(d.getDate()+1); // start tomorrow
+    d.setDate(d.getDate()+1);
     while(out.length < count){
       if(!isWeekend(d)) out.push(new Date(d));
       d.setDate(d.getDate()+1);
@@ -128,15 +128,13 @@
     return DAY_NAMES[d.getDay()]+", "+MONTH_NAMES[d.getMonth()]+" "+d.getDate();
   }
 
-  // Deterministic pseudo-random hash so "already busy" slots stay
-  // consistent across renders without needing a backend.
   function hash(str){
     let h = 0;
     for(let i=0;i<str.length;i++){ h = (h<<5)-h+str.charCodeAt(i); h|=0; }
     return Math.abs(h);
   }
   function isSeedBusy(doctorId, dateStr, time){
-    return hash(doctorId+dateStr+time) % 5 === 0; // ~20% pre-filled
+    return hash(doctorId+dateStr+time) % 5 === 0;
   }
 
   /* =====================================================
@@ -192,7 +190,8 @@
     appointments: loadAppointments(),
     activeTab: "book",
     apptFilter: "all",
-    bookingComplete: false
+    bookingComplete: false,
+    lastBooked: null
   };
 
   /* =====================================================
@@ -271,9 +270,11 @@
   });
 
   /* =====================================================
-     STEPPER RENDER
+     STEPPER & NAVIGATION
   ===================================================== */
   function renderStepper(){
+    const wrap = document.getElementById("stepperWrap");
+    wrap.classList.toggle("hidden", state.bookingComplete);
     document.querySelectorAll(".step").forEach(btn=>{
       const n = Number(btn.dataset.step);
       btn.classList.toggle("current", n===state.step);
@@ -281,6 +282,19 @@
       btn.classList.toggle("reachable", n<=state.maxReached && n!==state.step);
     });
   }
+
+  function goToStep(n){
+    if(n < 1 || n > 4) return;
+    if(n > state.step && !canAdvanceFrom(state.step)){
+      if(state.step===3) applyPatientErrors();
+      return;
+    }
+    state.step = n;
+    if(n > state.maxReached) state.maxReached = n;
+    renderStep();
+    document.querySelector(".booking-main").scrollIntoView({ behavior:"smooth", block:"nearest" });
+  }
+
   document.getElementById("stepper").addEventListener("click", (e)=>{
     const btn = e.target.closest(".step");
     if(!btn) return;
@@ -405,7 +419,8 @@
     renderAside();
     const c = document.getElementById("stepContent");
     let inner = "";
-    if(state.step===1) inner = stepDeptDoctorHTML();
+    if(state.bookingComplete) inner = receiptHTML();
+    else if(state.step===1) inner = stepDeptDoctorHTML();
     else if(state.step===2) inner = stepDateTimeHTML();
     else if(state.step===3) inner = stepDetailsHTML();
     else if(state.step===4) inner = stepConfirmHTML();
@@ -460,15 +475,4 @@
             <div class="doctor-meta">
               <span class="doc-tag">${openTomorrow} open tomorrow</span>
               <span class="radio-ring" aria-hidden="true">
-                ${selected ? '<svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5l3 3 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}
-              </span>
-            </div>
-          </button>`;
-      }
-      html += `</div>`;
-    }
-    return html;
-  }
-
-  function stepDateTimeHTML(){
-    if(!state.doctorId) return `<p class="empty-note">Choose a clini
+                ${selected ? '<svg width="
