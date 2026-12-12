@@ -1,6 +1,6 @@
 # CityCare Clinic
 
-A responsive, browser-based hospital appointment booking interface built with HTML, CSS, and vanilla JavaScript.
+A responsive, browser-based hospital appointment booking interface built with HTML, CSS, and vanilla-JS
 
 ## Features
 
